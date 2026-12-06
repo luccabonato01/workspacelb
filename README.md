@@ -5,7 +5,7 @@ na pasta de cada projeto, com avisos quando um terminal termina, faz uma pergunt
 
 Você instala uma vez. Depois disso, o próprio aplicativo recebe as versões novas.
 
-**[Baixar a versão mais recente](https://github.com/luccabonato01/workspacelb/releases/latest)** (arquivo `Workspace-LB-Setup-<versão>.exe`)
+**[Baixar a versão mais recente](https://github.com/luccabonato01/workspacelb/releases/latest/download/Workspace-LB-Setup.exe)** (arquivo `Workspace-LB-Setup.exe`)
 
 ## Antes de instalar
 
@@ -19,7 +19,8 @@ Você instala uma vez. Depois disso, o próprio aplicativo recebe as versões no
 
 ## Instalar
 
-1. Em **Releases**, abra a versão mais recente e baixe `Workspace-LB-Setup-<versão>.exe`.
+1. Em **Releases**, abra a versão mais recente e baixe `Workspace-LB-Setup.exe`. Até a 0.4.3 o arquivo tinha a
+   versão no nome (`Workspace-LB-Setup-0.4.3.exe`).
 2. Abra o arquivo. O instalador não tem assinatura digital, então o Windows pode mostrar
    **"O Windows protegeu o computador"**. Clique em **Mais informações** e depois em **Executar assim mesmo**.
    Se a TI da empresa bloquear o arquivo, avise quem te passou o link.
@@ -33,6 +34,13 @@ Você instala uma vez. Depois disso, o próprio aplicativo recebe as versões no
    você escolhe quantos painéis de cada um quer abrir (até 12).
 3. Em **Configurações**, **Executar diagnóstico** mostra quais assistentes foram encontrados.
 
+Com mais de um monitor, **Nova janela** (ao lado de **Nova guia**, ou Ctrl+Shift+N) abre outra janela do Workspace LB;
+arrastar uma guia para fora da janela também abre uma. Cada janela mostra o seu projeto, e elas voltam no mesmo lugar
+quando você abre o aplicativo de novo.
+
+Fechar o aplicativo com terminais abertos pergunta se eles devem continuar rodando. Com **Fechar e manter os
+terminais**, eles seguem trabalhando sem janela e voltam aos painéis quando você abrir o Workspace LB de novo.
+
 O Claude começa **pedindo confirmação** antes de executar comandos ou alterar arquivos, como no terminal comum.
 Em **Configurações → Claude Code** existe a opção **Executar o Claude sem pedir confirmação**
 (`--dangerously-skip-permissions`). Com ela ligada, o Claude age sem perguntar. Ligue só se souber o que está
@@ -45,7 +53,8 @@ confere se o arquivo chegou íntegro. Depois aparece o aviso **Workspace LB <ver
 
 - **Reiniciar e atualizar** instala agora e reabre o aplicativo. Se houver terminais trabalhando, ele pede
   confirmação antes.
-- Se você ignorar o aviso, a versão nova é instalada quando você fechar o aplicativo.
+- Se você ignorar o aviso, a versão nova é instalada quando você fechar o aplicativo encerrando os terminais (ou
+  sem nenhum aberto). Se fechar mantendo os terminais, ela espera: a instalação encerraria os terminais.
 
 Em **Configurações → Atualizações** você vê a versão instalada e pode procurar uma versão nova na hora. Seus
 projetos, painéis e configurações continuam depois da atualização.
@@ -54,11 +63,21 @@ projetos, painéis e configurações continuam depois da atualização.
 
 - O aplicativo roda no seu computador. Projetos, disposição dos painéis e configurações ficam em
   `%APPDATA%\Workspace LB`. O código dos seus projetos continua nas pastas de sempre.
-- O Workspace LB não envia nada a servidor próprio. Ele acessa a internet só para procurar atualizações
-  nesta página. Os assistentes (Claude, Codex) enviam seus pedidos aos provedores, pela sua conta, como fariam
-  no terminal.
-- Fechar o aplicativo encerra os terminais. Ao reabrir, eles aparecem em **Painéis anteriores** para você
-  abrir de novo quando quiser.
+- O Workspace LB acessa a internet para procurar atualizações no GitHub e, se a opção estiver ligada, para enviar
+  estatísticas anônimas de uso. Os assistentes (Claude, Codex) enviam seus pedidos aos provedores, pela sua conta,
+  como fariam no terminal.
+- **Estatísticas anônimas de uso** (Configurações → Estatísticas, ligada ao instalar): ajudam a ver quantas pessoas
+  usam o aplicativo e quais assistentes são abertos. São enviados só a versão, a versão do Windows, quando o
+  aplicativo é aberto, um sinal por hora enquanto ele está aberto (com quantos terminais rodam), quais assistentes
+  estão instalados e qual assistente cada painel novo abre, junto com um código aleatório criado nesta instalação.
+  Nunca são enviados seu nome, e-mail, usuário do Windows, nome do computador, pastas, nomes de projetos, títulos
+  de painéis ou o que aparece nos terminais. O destino é o site do autor (`luccabonato.com.br`), que não guarda o IP
+  nem a localização e apaga os registros detalhados depois de 180 dias. Para não enviar nada, desmarque a opção e
+  clique em **Salvar configurações**.
+- Com **Fechar e manter os terminais**, os assistentes continuam trabalhando sem janela (no Gerenciador de
+  Tarefas, aparecem como **Workspace LB**) e voltam aos painéis quando você abre o aplicativo de novo. Com
+  **Encerrar os terminais e fechar**, eles acabam e ficam em **Painéis anteriores** para você abrir de novo quando
+  quiser. Reiniciar o Windows também encerra os terminais.
 
 ## Desinstalar
 
@@ -74,7 +93,3 @@ em `%APPDATA%\Workspace LB` são mantidos. Apague essa pasta se não for reinsta
 | Assistente abre, mas não responde | Faça login no próprio CLI (`claude`, `codex login`) e veja a mensagem dele no painel |
 | "Não foi possível procurar atualizações" | Sem internet ou GitHub bloqueado pela rede da empresa; o aplicativo tenta de novo depois |
 | Atalho de teclado não responde | Com o foco dentro de um terminal, as teclas vão para o CLI; clique na guia ou na barra antes |
-
----
-
-Este repositório guarda só os instaladores do Workspace LB; o aplicativo instalado consulta as Releases daqui para se atualizar.
