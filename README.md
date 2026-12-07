@@ -7,6 +7,8 @@ Você instala uma vez. Depois disso, o próprio aplicativo recebe as versões no
 
 **[Baixar a versão mais recente](https://github.com/luccabonato01/workspacelb/releases/latest/download/Workspace-LB-Setup.exe)** (arquivo `Workspace-LB-Setup.exe`)
 
+Página do aplicativo, com o passo a passo ilustrado: **https://luccabonato.com.br/workspacelb**
+
 ## Antes de instalar
 
 - Windows 10 ou 11, 64 bits.
@@ -19,8 +21,9 @@ Você instala uma vez. Depois disso, o próprio aplicativo recebe as versões no
 
 ## Instalar
 
-1. Em **Releases**, abra a versão mais recente e baixe `Workspace-LB-Setup.exe`. Até a 0.4.3 o arquivo tinha a
-   versão no nome (`Workspace-LB-Setup-0.4.3.exe`).
+1. Baixe `Workspace-LB-Setup.exe` na página **https://luccabonato.com.br/workspacelb** (botão **Baixar para
+   Windows**, com o passo a passo ilustrado) ou, em **Releases**, na versão mais recente. Até a 0.4.3 o arquivo tinha
+   a versão no nome (`Workspace-LB-Setup-0.4.3.exe`).
 2. Abra o arquivo. O instalador não tem assinatura digital, então o Windows pode mostrar
    **"O Windows protegeu o computador"**. Clique em **Mais informações** e depois em **Executar assim mesmo**.
    Se a TI da empresa bloquear o arquivo, avise quem te passou o link.
