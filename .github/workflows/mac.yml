@@ -53,6 +53,7 @@ jobs:
           npm run build 2>&1 | tail -5
           npx electron-builder --mac --publish never 2>&1 | tee "$OUT/montagem.txt"
           ls -la release | tee -a "$OUT/montagem.txt"
+          test -f release/Workspace-LB-Mac.dmg
       - name: Assinatura e arquiteturas
         working-directory: ${{ env.APP }}
         run: |
@@ -63,7 +64,7 @@ jobs:
             lipo -info "$app/Contents/MacOS/Workspace LB"
             find "$app" -name 'pty.node' -o -name 'spawn-helper' | while read -r file; do ls -l "$file"; lipo -info "$file" || true; done
             /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' -c 'Print :NSMicrophoneUsageDescription' -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist"
-            du -sh "$app"; ls -l release/*.dmg release/*.zip
+            du -sh "$app"; ls -l release/*.dmg
           } 2>&1 | tee "$OUT/assinatura.txt"
       - name: Claude Code para a prova (instalador oficial, fora do PATH)
         continue-on-error: true
@@ -76,6 +77,14 @@ jobs:
           export WORKSPACE_LB_TEST_EXECUTABLE="$(ls -d "$PWD"/release/mac-universal/*.app | head -1)/Contents/MacOS/Workspace LB"
           export WORKSPACE_LB_TEST_CLOSE_TIMEOUT=120000
           node scripts/portable-smoke.mjs 2>&1 | tee "$OUT/prova.txt"
+      - name: Roteiro de ponta a ponta no aplicativo montado (painéis, terminal de verdade, CLIs de mentira)
+        id: e2e
+        continue-on-error: true
+        working-directory: ${{ env.APP }}
+        run: |
+          export WORKSPACE_LB_TEST_EXECUTABLE="$(ls -d "$PWD"/release/mac-universal/*.app | head -1)/Contents/MacOS/Workspace LB"
+          export WORKSPACE_LB_TEST_CLOSE_TIMEOUT=120000
+          node scripts/e2e.mjs 2>&1 | tee "$OUT/e2e.txt"
       - name: Abrir como a pessoa abre (a imagem de disco, a cópia em Aplicativos, a quarentena)
         id: quarentena
         continue-on-error: true
@@ -93,8 +102,9 @@ jobs:
         if: always()
         working-directory: ${{ env.APP }}
         run: |
-          echo "testes=${{ steps.testes.outcome }} montar=${{ steps.montar.outcome }} prova=${{ steps.prova.outcome }} quarentena=${{ steps.quarentena.outcome }}" \
+          echo "testes=${{ steps.testes.outcome }} montar=${{ steps.montar.outcome }} prova=${{ steps.prova.outcome }} e2e=${{ steps.e2e.outcome }}" \
+            "quarentena=${{ steps.quarentena.outcome }}" \
             | tee "$OUT/resumo.txt"
-          cp release/Workspace-LB-Mac.dmg release/Workspace-LB-Mac.zip "$OUT/" 2>/dev/null || true
-          cp artifacts/portable-smoke.png artifacts/portable-smoke.json "$OUT/" 2>/dev/null || true
+          cp release/Workspace-LB-Mac.dmg "$OUT/" 2>/dev/null || true
+          cp artifacts/*.png artifacts/*.json "$OUT/" 2>/dev/null || true
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$OUT"/*
