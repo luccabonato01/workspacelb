@@ -85,6 +85,13 @@ jobs:
           export WORKSPACE_LB_TEST_EXECUTABLE="$(ls -d "$PWD"/release/mac-universal/*.app | head -1)/Contents/MacOS/Workspace LB"
           export WORKSPACE_LB_TEST_CLOSE_TIMEOUT=120000
           node scripts/e2e.mjs 2>&1 | tee "$OUT/e2e.txt"
+      - name: Atualização sozinha (a versão atual em Aplicativos recebe duas versões novas de um servidor local)
+        id: atualizacao
+        continue-on-error: true
+        working-directory: ${{ env.APP }}
+        run: |
+          export WORKSPACE_LB_TEST_APP="$(ls -d "$PWD"/release/mac-universal/*.app | head -1)"
+          node scripts/mac-update-check.mjs 2>&1 | tee "$OUT/atualizacao.txt"
       - name: Abrir como a pessoa abre (a imagem de disco, a cópia em Aplicativos, a quarentena)
         id: quarentena
         continue-on-error: true
@@ -103,7 +110,7 @@ jobs:
         working-directory: ${{ env.APP }}
         run: |
           echo "testes=${{ steps.testes.outcome }} montar=${{ steps.montar.outcome }} prova=${{ steps.prova.outcome }} e2e=${{ steps.e2e.outcome }}" \
-            "quarentena=${{ steps.quarentena.outcome }}" \
+            "atualizacao=${{ steps.atualizacao.outcome }} quarentena=${{ steps.quarentena.outcome }}" \
             | tee "$OUT/resumo.txt"
           cp release/Workspace-LB-Mac.dmg "$OUT/" 2>/dev/null || true
           cp artifacts/*.png artifacts/*.json "$OUT/" 2>/dev/null || true
