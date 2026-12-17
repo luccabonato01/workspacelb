@@ -113,5 +113,5 @@ jobs:
             "atualizacao=${{ steps.atualizacao.outcome }} quarentena=${{ steps.quarentena.outcome }}" \
             | tee "$OUT/resumo.txt"
           cp release/Workspace-LB-Mac.dmg "$OUT/" 2>/dev/null || true
-          cp artifacts/*.png artifacts/*.json "$OUT/" 2>/dev/null || true
+          cp artifacts/*.png artifacts/*.json artifacts/*.log "$OUT/" 2>/dev/null || true
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$OUT"/*
