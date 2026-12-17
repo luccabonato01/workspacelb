@@ -1,0 +1,100 @@
+# Montagem e prova do Workspace LB no Mac (D-workspacelb-27), nos Macs gratuitos do GitHub, no repositório público dos instaladores.
+# Cópia de trabalho: src/modules/workspacelb/aplicativo/build/mac-ci.yml no Agente LB; `node scripts/mac-ci.mjs --atualizar-fluxo` a envia
+# para .github/workflows/mac.yml de lá. A entrada (só o código do aplicativo e a página pública) chega num rascunho de versão, que só o dono
+# do repositório vê, e os resultados voltam para o mesmo rascunho. Nada daqui publica versão.
+name: Mac
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Rascunho com a entrada (entrada.tgz)
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: mac
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Entrada
+        run: |
+          # O contexto runner não vale no env do job: as pastas entram no ambiente aqui.
+          echo "APP=$RUNNER_TEMP/w/src/modules/workspacelb/aplicativo" >> "$GITHUB_ENV"
+          echo "OUT=$RUNNER_TEMP/saida" >> "$GITHUB_ENV"
+          OUT="$RUNNER_TEMP/saida"
+          mkdir -p "$RUNNER_TEMP/w" "$OUT"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p entrada.tgz -D "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/entrada.tgz" -C "$RUNNER_TEMP/w"
+          sw_vers | tee "$OUT/sistema.txt"; uname -m | tee -a "$OUT/sistema.txt"; node --version | tee -a "$OUT/sistema.txt"
+      - name: Dependências
+        working-directory: ${{ env.APP }}
+        run: npm ci --no-audit --no-fund 2>&1 | tail -20
+      - name: Testes do aplicativo
+        id: testes
+        continue-on-error: true
+        working-directory: ${{ env.APP }}
+        run: npm run check 2>&1 | tee "$OUT/testes.txt"
+      - name: Montar a versão para Mac
+        id: montar
+        working-directory: ${{ env.APP }}
+        run: |
+          npm run build 2>&1 | tail -5
+          npx electron-builder --mac --publish never 2>&1 | tee "$OUT/montagem.txt"
+          ls -la release | tee -a "$OUT/montagem.txt"
+      - name: Assinatura e arquiteturas
+        working-directory: ${{ env.APP }}
+        run: |
+          app=$(ls -d release/mac-universal/*.app | head -1)
+          {
+            codesign -dv --verbose=2 "$app" 2>&1 || true
+            codesign --verify --deep --strict --verbose=2 "$app" 2>&1 || true
+            lipo -info "$app/Contents/MacOS/Workspace LB"
+            find "$app" -name 'pty.node' -o -name 'spawn-helper' | while read -r file; do ls -l "$file"; lipo -info "$file" || true; done
+            /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' -c 'Print :NSMicrophoneUsageDescription' -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist"
+            du -sh "$app"; ls -l release/*.dmg release/*.zip
+          } 2>&1 | tee "$OUT/assinatura.txt"
+      - name: Claude Code para a prova (instalador oficial, fora do PATH)
+        continue-on-error: true
+        run: curl -fsSL https://claude.ai/install.sh | bash 2>&1 | tail -5
+      - name: Prova do aplicativo montado
+        id: prova
+        continue-on-error: true
+        working-directory: ${{ env.APP }}
+        run: |
+          export WORKSPACE_LB_TEST_EXECUTABLE="$(ls -d "$PWD"/release/mac-universal/*.app | head -1)/Contents/MacOS/Workspace LB"
+          export WORKSPACE_LB_TEST_CLOSE_TIMEOUT=120000
+          node scripts/portable-smoke.mjs 2>&1 | tee "$OUT/prova.txt"
+      - name: Abrir como a pessoa abre (a imagem de disco, a cópia em Aplicativos, a quarentena)
+        id: quarentena
+        continue-on-error: true
+        working-directory: ${{ env.APP }}
+        run: |
+          {
+            hdiutil attach -nobrowse -readonly -mountpoint /Volumes/WLB release/Workspace-LB-Mac.dmg
+            ls -la /Volumes/WLB
+            cp -R "/Volumes/WLB/Workspace LB.app" "$RUNNER_TEMP/Workspace LB.app"
+            hdiutil detach /Volumes/WLB
+            xattr -w com.apple.quarantine "0081;$(printf '%x' "$(date +%s)");Safari;" "$RUNNER_TEMP/Workspace LB.app"
+            spctl -a -vvv -t exec "$RUNNER_TEMP/Workspace LB.app" 2>&1 || echo "Gatekeeper recusou (esperado sem a assinatura da Apple)."
+          } 2>&1 | tee "$OUT/quarentena.txt"
+      - name: Devolver os resultados ao rascunho
+        if: always()
+        working-directory: ${{ env.APP }}
+        run: |
+          echo "testes=${{ steps.testes.outcome }} montar=${{ steps.montar.outcome }} prova=${{ steps.prova.outcome }} quarentena=${{ steps.quarentena.outcome }}" \
+            | tee "$OUT/resumo.txt"
+          cp release/Workspace-LB-Mac.dmg release/Workspace-LB-Mac.zip "$OUT/" 2>/dev/null || true
+          cp artifacts/portable-smoke.png artifacts/portable-smoke.json "$OUT/" 2>/dev/null || true
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$OUT"/*
